@@ -6,7 +6,13 @@ paths:
   manifest: data/processed/manifest.csv
   splits: data/processed/splits.json
   audio_dir: data/processed/audio
+  acoustic_dir: data/processed/acoustic
+  visual_dir: data/processed/visual
   outputs: outputs
+
+features:
+  window_s: 2.0       # cue segment length (manual §7.6: 1-2 s)
+  visual_fps: 5       # frames analysed per second of video
 
 splits:
   n_folds: 5          # outer trial-independent folds (test)

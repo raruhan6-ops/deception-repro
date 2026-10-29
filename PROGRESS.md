@@ -42,3 +42,12 @@
 - Audio: 121 wav (16 kHz mono), 0 failures. tests/test_splits.py passes.
 - Summary: outputs/data_summary.md
 - Next: acoustic + visual features, then classical baselines.
+
+## 2026-10-30 — Phase 3 part 2 + Phase 4 (baselines)
+- Acoustic cues (parselmouth): 121/121, 0 failures. Caveat: f0_max often at the 500 Hz ceiling (noisy courtroom audio).
+- OpenFace 3.0: package read before install; installed --no-deps (its hard pins would downgrade numpy/hf-hub).
+  Weights from the HF repo linked in the official README. First run failed on all clips (float64 bug in my
+  wrapper, caught by the error log); fixed. 121/121, mean face fraction 0.99, min 0.62.
+- Baselines: outputs/baselines.md. Text ~0.62, visual ~0.59, acoustic ~chance, human gestures ~0.75.
+  Best seed-42 number (visual gboost 0.661) is a lucky split: 0.586 averaged over 10 split seeds.
+- DECISION GATE 2: show baselines to user; confirm moving on to zero-shot LLM + CoT + SFT.
