@@ -16,7 +16,7 @@
 ## Datasets
 | Dataset | Access | Status |
 |---|---|---|
-| RLTD (Real-life Trial) | Public page https://web.eecs.umich.edu/~mihalcea/downloads.html | Fetch failed with a TLS certificate error from our tool. Open it manually in a browser. |
+| RLTD (Real-life Trial) | Per web search, the RLTD entry is on Mohamed Abouelenien's resources page https://public.websites.umich.edu/~zmohamed/resources.html (we got 403 on fetch; open in a browser). Search summary says the Mihalcea downloads page's deception entry is Box of Lies, not RLTD (unconfirmed). 121 clips (61 deceptive / 60 truthful), transcripts, MUMIN gesture annotations. Cite Perez-Rosas et al., ICMI 2015. | User to download manually |
 | DOLOS | not checked | |
 | MDPE | not checked | |
 | Box of Lies | not checked | |
