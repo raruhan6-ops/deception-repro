@@ -51,3 +51,10 @@
 - Baselines: outputs/baselines.md. Text ~0.62, visual ~0.59, acoustic ~chance, human gestures ~0.75.
   Best seed-42 number (visual gboost 0.661) is a lucky split: 0.586 averaged over 10 split seeds.
 - DECISION GATE 2: show baselines to user; confirm moving on to zero-shot LLM + CoT + SFT.
+
+## 2026-10-30 — Phase 4b (zero-shot LLM over cue sheets)
+- Qwen2.5-1.5B-Instruct (bf16, greedy, fixed prompt configs/prompts/system.txt), all 121 clips, 19.4 min:
+  format_ok 0/121; unparseable 83%; strict ACC 0.083 (unparseable = wrong); on the 20 parsed: ACC 0.50,
+  80% "Truthful". Smoke test showed invented values (AU channels not in cues). Raw outputs: outputs/zero_shot/qwen1.5b/.
+- Qwen2.5-3B-Instruct (4-bit): first attempt failed (network error reaching huggingface.co); retrying.
+- Pending after 3B: rebuild cue sheets with zip_longest fix (lie_021 had 1 dropped visual window), then build CoT.
