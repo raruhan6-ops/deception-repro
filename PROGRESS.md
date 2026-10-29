@@ -77,3 +77,15 @@
   Raised to 1024 (from training-data lengths, not test results). Folds 1-4 evaluate at 1024; fold 0 and both
   zero-shot runs must be re-run at 1024 before reporting. Pre-fix fold-0 result (cap 700): format 76%,
   ACC 0.333, predicts Deceptive 8% on a 22D/11T test fold (Jodi Arias trial).
+
+## 2026-10-30 — Phase 6 results (all at max_new_tokens 1024)
+- Re-ran fold-0 SFT eval and both zero-shot runs at 1024; outputs/zero_shot/* overwritten, cap-700 numbers superseded.
+- SFT pooled (121 clips, 5 trial-grouped folds): format 87%, unparseable 12%, strict ACC 0.471 [0.41, 0.57],
+  macro-F1 0.486; parsed-only 0.533 (n=107); predicts Deceptive 30%. Per-fold ACC 0.39-0.52; predicted-Deceptive
+  rate 6%-55% across folds (fold-dependent bias). Grounded decimals 97.5%. ~14 min/fold, peak VRAM 4.75 GB.
+- Zero-shot 1.5B: format 0%, unparseable 76%, strict ACC 0.116; 3B: format 32%, unparseable 4%, strict ACC 0.537
+  [0.45, 0.67], predicts Deceptive 21%.
+- Conclusion: SFT teaches format and grounding, not deception detection (at chance; text baseline ~0.62 is better).
+- Unparseable SFT outputs: bolded verdict without <Answer> tag, enumeration to the cap, refusal. Strict scorer
+  NOT changed after seeing test outputs; lenient parser recovers none.
+- Next: user spot-check scores (outputs/cot/spot_check.csv), then REPORT.md + PROFESSOR_BRIEF.md (manual §13).

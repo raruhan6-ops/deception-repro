@@ -8,8 +8,8 @@ multimodal deception detection as step-by-step chain-of-thought (CoT) reasoning 
 > Do not use this for legal, employment, security or any other decisions about people.
 
 **Status (2026-10-30):** Tier 0 (data, features, classical baselines) complete. Zero-shot LLM
-baselines complete. CoT dataset built (119/121 clips). QLoRA fine-tuning **running**; human
-spot-check of the CoT data **pending**. Live log: [PROGRESS.md](PROGRESS.md).
+baselines, CoT dataset (119/121 clips) and 5-fold QLoRA fine-tuning complete. Human
+spot-check of the CoT data **pending**; REPORT.md / PROFESSOR_BRIEF.md not written yet. Live log: [PROGRESS.md](PROGRESS.md).
 
 ---
 
@@ -69,15 +69,18 @@ A+V gradient boosting; text and gestures logistic regression. Points to note:
 
 ### Zero-shot LLM over cue sheets (`outputs/zero_shot/`)
 
+All LLM runs: greedy decoding, `max_new_tokens` 1024, all 121 clips.
+
 | Model | Format valid | Unparseable | Accuracy (unparseable = wrong) | Accuracy on parsed outputs |
 |---|---|---|---|---|
-| Qwen2.5-1.5B-Instruct | 0% | 83% | 0.083 | 0.50 (n = 20) |
-| Qwen2.5-3B-Instruct (4-bit) | 31% | 9% | 0.496 [0.40, 0.63] | 0.545 (n = 110) |
+| Qwen2.5-1.5B-Instruct | 0% | 76% | 0.116 [0.08, 0.18] | 0.48 (n = 29) |
+| Qwen2.5-3B-Instruct (4-bit) | 32% | 4% | 0.537 [0.45, 0.67] | 0.560 (n = 116) |
 | Paper: zero-shot Qwen2.5-Omni-7B (paper-reported, different data) | | | avg 49.17% | |
 
-The 3B model follows the format far more often, but its accuracy is at chance and it is biased
-towards "Truthful" (predicts Deceptive 21% of the time; caught 15 of 57 parsed deceptive clips).
-Every decimal it cited in format-valid outputs appears in the cue sheet.
+The 3B model follows the format far more often, but its accuracy is not distinguishable from chance
+(the CI includes 0.5) and it is biased towards "Truthful" (predicts Deceptive 21% of the time; caught
+16 of 59 parsed deceptive clips). Every decimal it cited in format-valid outputs appears in the cue sheet.
+An earlier run with a 700-token cap truncated many outputs; those numbers are superseded (see PROGRESS.md).
 
 ### CoT dataset (`outputs/cot/validation_report.json`)
 
@@ -91,7 +94,34 @@ so tier 3 is likely over-assigned.
 
 ### Fine-tuned (SFT) model
 
-Not run yet. Results will appear in `outputs/sft/table.md`.
+Qwen2.5-1.5B-Instruct + QLoRA, one adapter per trial-grouped fold, each evaluated only on its own
+held-out test trials; predictions pooled over all 121 clips (`outputs/sft/table.md`).
+
+| System | Format valid | Unparseable | Accuracy (unparseable = wrong) | macro-F1 | Accuracy on parsed outputs |
+|---|---|---|---|---|---|
+| SFT, Qwen2.5-1.5B (pooled, 5 folds) | 87% | 12% | 0.471 [0.41, 0.57] | 0.486 | 0.533 (n = 107) |
+| Zero-shot Qwen2.5-1.5B (same base) | 0% | 76% | 0.116 [0.08, 0.18] | 0.181 | 0.48 (n = 29) |
+| Zero-shot Qwen2.5-3B | 32% | 4% | 0.537 [0.45, 0.67] | 0.511 | 0.560 (n = 116) |
+
+| Fold | Test clips | Train CoTs | Best val loss | ACC | Format valid | Pred. Deceptive | Minutes | Peak VRAM |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 33 | 64 | 0.963 | 0.394 | 91% | 6% | 14.2 | 4.8 GB |
+| 1 | 23 | 64 | 0.960 | 0.522 | 87% | 15% | 13.1 | 4.8 GB |
+| 2 | 22 | 78 | 0.899 | 0.500 | 86% | 53% | 12.9 | 4.8 GB |
+| 3 | 23 | 77 | 0.905 | 0.522 | 91% | 55% | 14.0 | 4.8 GB |
+| 4 | 20 | 67 | 0.931 | 0.450 | 75% | 33% | 16.7 | 4.8 GB |
+
+What this shows, honestly:
+- Fine-tuning **taught the output format** (0% -> 87% format-valid for the same 1.5B base) and kept
+  the reasoning grounded (on average 97.5% of decimals cited in steps 2-3 appear in the cue sheet).
+- It did **not** teach deception detection: pooled accuracy 0.471 is at chance, below the TF-IDF
+  transcript baseline (~0.62) and not better than zero-shot 3B. The predicted-Deceptive rate swings
+  from 6% to 55% between folds, i.e. the model picks up a fold-dependent bias, not a stable signal.
+- Unparseable outputs (14/121) come from three patterns: a bolded verdict with no `<Answer>` tag,
+  enumerating every time window until the 1024-token cap, and refusing to decide. The strict scorer
+  was not changed after seeing test outputs; the lenient parser (fixed beforehand) recovers none of them.
+- Paper-reported ThinkDeception numbers (7B omni-model, raw audio/video, larger data) are not
+  comparable to these; this repo reproduces the pipeline, not the result.
 
 ## 3. Requirements
 
