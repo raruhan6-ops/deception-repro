@@ -16,6 +16,6 @@ cot:                                 # teacher sampling for build_cot.py (manual
   max_new_tokens: 500
 
 generation:
-  max_new_tokens: 700
+  max_new_tokens: 1024               # was 700: cut off SFT outputs (training CoTs: mean 656, max 873 tokens)
   do_sample: false                   # greedy -> deterministic zero-shot
   batch_size: 4
