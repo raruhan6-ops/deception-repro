@@ -26,3 +26,11 @@
 - Decision: build our own. Laptop plan in docs/LAPTOP_PLAN.md. A text LLM over
   extracted cues replaces Qwen2.5-Omni-7B on raw video.
 - Still pending: RLTD download status, deadline, other datasets.
+
+## 2026-10-30 — Phase 2 (environment)
+- .venv with Python 3.11.4; torch 2.14.1+cu126 sees the RTX 3060 (CUDA 12.6).
+- transformers 5.22.0, peft 0.21.2, trl 1.17.0, bitsandbytes 0.50.2 (4-bit NF4 layer tested on GPU: OK),
+  librosa, parselmouth, mediapipe, opencv, scikit-learn. Pinned in requirements.txt.
+- ffmpeg 9.0.2 installed via winget (Gyan.FFmpeg).
+- Not yet done: LLM smoke test (manual §2.4), OpenFace 3.0 install check.
+- Waiting on: user downloading RLTD into data/raw/rltd/.
