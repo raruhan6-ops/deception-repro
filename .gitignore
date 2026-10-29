@@ -1,6 +1,6 @@
-data/
-outputs/
-checkpoints/
+/data/
+/outputs/
+/checkpoints/
 *.mp4
 *.avi
 *.wav
@@ -11,4 +11,5 @@ __pycache__/
 .venv/
 venv/
 .ipynb_checkpoints/
-weights/
+/weights/
+.pytest_cache/
