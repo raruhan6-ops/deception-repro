@@ -8,8 +8,8 @@ multimodal deception detection as step-by-step chain-of-thought (CoT) reasoning 
 > Do not use this for legal, employment, security or any other decisions about people.
 
 **Status (2026-10-30):** Tier 0 (data, features, classical baselines) complete. Zero-shot LLM
-baseline complete for Qwen2.5-1.5B and running for Qwen2.5-3B. CoT dataset construction and
-QLoRA fine-tuning are implemented but **not run yet**. Live log: [PROGRESS.md](PROGRESS.md).
+baselines complete. CoT dataset built (119/121 clips). QLoRA fine-tuning **running**; human
+spot-check of the CoT data **pending**. Live log: [PROGRESS.md](PROGRESS.md).
 
 ---
 
@@ -72,8 +72,22 @@ A+V gradient boosting; text and gestures logistic regression. Points to note:
 | Model | Format valid | Unparseable | Accuracy (unparseable = wrong) | Accuracy on parsed outputs |
 |---|---|---|---|---|
 | Qwen2.5-1.5B-Instruct | 0% | 83% | 0.083 | 0.50 (n = 20) |
-| Qwen2.5-3B-Instruct (4-bit) | *running* | | | |
+| Qwen2.5-3B-Instruct (4-bit) | 31% | 9% | 0.496 [0.40, 0.63] | 0.545 (n = 110) |
 | Paper: zero-shot Qwen2.5-Omni-7B (paper-reported, different data) | | | avg 49.17% | |
+
+The 3B model follows the format far more often, but its accuracy is at chance and it is biased
+towards "Truthful" (predicts Deceptive 21% of the time; caught 15 of 57 parsed deceptive clips).
+Every decimal it cited in format-valid outputs appears in the cue sheet.
+
+### CoT dataset (`outputs/cot/validation_report.json`)
+
+119 of 121 clips have a chain that passed all automatic checks (73% on the first attempt; mean 1.36 attempts).
+Rejected attempts: 43 mentioned unmeasured modalities (e.g. "eye contact"), 7 argued for the opposite
+verdict, 4 cited numbers not in the cues. Difficulty tiers: 59 truthful, 25 / 25 / 7 deceptive at
+levels 1 / 2 / 3, and 3 deceptive clips that fit no tier. Known weaknesses that the automatic checks miss:
+Step 1 is sometimes cut off by the 200-token limit; Step 4 sometimes links evidence the cues do not link
+(e.g. ties a facial emotion to a moment in the story). The "conflict" keyword rule fires on 81% of chains,
+so tier 3 is likely over-assigned.
 
 ### Fine-tuned (SFT) model
 

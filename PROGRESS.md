@@ -58,3 +58,17 @@
   80% "Truthful". Smoke test showed invented values (AU channels not in cues). Raw outputs: outputs/zero_shot/qwen1.5b/.
 - Qwen2.5-3B-Instruct (4-bit): first attempt failed (network error reaching huggingface.co); retrying.
 - Pending after 3B: rebuild cue sheets with zip_longest fix (lie_021 had 1 dropped visual window), then build CoT.
+- (later) Qwen2.5-3B zero-shot (4-bit, greedy), 121 clips, 58 min: format_ok 31%, unparseable 9%, strict ACC 0.496
+  [0.40, 0.63]; parsed-only 0.545 (n=110); predicts Deceptive 21%. NOTE: 1.5B run used cue sheets before the
+  zip_longest fix (differs only for trial_lie_021, one visual window); 3B used the fixed sheets.
+
+## 2026-10-30 — Phase 5 (CoT dataset)
+- 1.5B as teacher rejected: ignored tags; misread evidence ("drop" for a rise), invented eye contact/body
+  language, argued against its own answer. Teacher split into two plain-text calls + quality filters.
+- 3B teacher (4-bit, T=0.7, up to 4 tries): 119/121 kept, 73% first try. Failed: trial_lie_014 (unseen modality),
+  trial_truth_022 (ungrounded number). Tiers: d0 59, d1 25, d2 25, d3 7, none 3. Ic rate 81% (keyword rule too loose).
+- outputs/cot/validation_report.json, outputs/cot/spot_check.csv (30 rows) -> NEEDS USER REVIEW (1-5 scores).
+
+## 2026-10-30 — Phase 6 (SFT)
+- First launch failed: transformers 5 removed warmup_ratio; now warmup_steps=0.1 (float = ratio). Running all 5 folds.
+- Fold 0: ~32 s/step, 24 steps; VRAM ~6.0 GB (at the limit).

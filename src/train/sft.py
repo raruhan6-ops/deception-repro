@@ -59,7 +59,8 @@ def main(fold: int):
         output_dir=str(out_dir / "checkpoints"),
         num_train_epochs=t["epochs"], learning_rate=t["lr"],
         per_device_train_batch_size=t["per_device_batch_size"], per_device_eval_batch_size=1,
-        gradient_accumulation_steps=t["grad_accum"], warmup_ratio=t["warmup_ratio"],
+        gradient_accumulation_steps=t["grad_accum"],
+        warmup_steps=t["warmup_ratio"],  # transformers 5: a float in [0, 1) is a ratio of total steps
         weight_decay=t["weight_decay"], lr_scheduler_type=t["lr_scheduler"],
         max_length=t["max_length"], completion_only_loss=True, gradient_checkpointing=True,
         bf16=True, logging_steps=2, eval_strategy="epoch", save_strategy="epoch", save_total_limit=1,
