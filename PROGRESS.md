@@ -1,0 +1,21 @@
+# PROGRESS
+
+## 2026-10-29 — Phase 0 started
+- Read PROJECT_MANUAL_ThinkDeception_Repro.txt (v1.0) in full.
+- Created repository skeleton (Section 4) and initialized git.
+- Environment observed (not yet a project env):
+  - GPU: NVIDIA GeForce RTX 3060 Laptop GPU, 6 GB VRAM
+  - System Python: 3.13.7 (manual recommends 3.10–3.11 → separate env needed)
+  - git 2.51.2; ffmpeg NOT installed
+  - OS: Windows 11 Pro
+- Gate 0 questions (Section 2) sent to user — answers pending.
+
+### Gate 0 answers
+- Q1 Compute / budget: _pending_
+- Q2 Dataset access: _pending_
+- Q3 Deadline: _pending_
+- Q4 Paid API acceptable: _pending_
+- Q5 OS / Python: Windows 11, Python 3.13.7 system (observed)
+
+### Next step
+- Phase 1 discovery (paper summary, code/data search) → docs/paper_summary.md, docs/discovery.md
