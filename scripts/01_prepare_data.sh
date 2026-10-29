@@ -8,3 +8,4 @@ PY=.venv/Scripts/python
 "$PY" -m src.data.loaders
 "$PY" -m src.data.splits
 "$PY" -m src.data.extract_audio
+"$PY" -m src.data.summary

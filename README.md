@@ -1,6 +1,234 @@
 # deception-repro
 
-Scaled-down reproduction of ThinkDeception (arXiv 2606.18988): chain-of-thought
-multimodal deception detection. Research use only — see REPORT.md (ethics).
+A scaled-down, laptop-runnable reproduction of **ThinkDeception** (arXiv [2606.18988](https://arxiv.org/abs/2606.18988)), which reframes
+multimodal deception detection as step-by-step chain-of-thought (CoT) reasoning by a language model.
 
-Status: Phase 0 (setup). See PROGRESS.md.
+> **Research use only.** Automated lie detection is unreliable. Accuracies in this project
+> and in the paper (roughly 50–77%) are far from good enough for any real decision about a person.
+> Do not use this for legal, employment, security or any other decisions about people.
+
+**Status (2026-10-30):** Tier 0 (data, features, classical baselines) complete. Zero-shot LLM
+baseline complete for Qwen2.5-1.5B and running for Qwen2.5-3B. CoT dataset construction and
+QLoRA fine-tuning are implemented but **not run yet**. Live log: [PROGRESS.md](PROGRESS.md).
+
+---
+
+## 1. What this reproduces, and what it changes
+
+The paper feeds raw video, audio and text into Qwen2.5-Omni-7B, fine-tunes it on ~10,000
+reasoning chains ("Deception-10K"), then trains it further with reinforcement learning (GRPO).
+Neither code, weights nor data were released, and the model does not fit a 6 GB laptop GPU.
+
+This project keeps the paper's **pipeline** and swaps only the model:
+
+```
+video ─► OpenFace 3.0: 8-class emotion probabilities, 8 AU outputs, gaze   ┐
+audio ─► Praat: pitch (F0), loudness, pauses, speech rate                   ├─► timestamped "cue sheet" (text, 2 s segments)
+text  ─► dataset transcript                                                 ┘          │
+                                                                                       ▼
+                         small text LLM (Qwen2.5-1.5B-Instruct, QLoRA) ─► <Think> 4 steps </Think> <Answer>Truthful|Deceptive</Answer>
+```
+
+Kept from the paper: the 4-step reasoning format (Textual Semantic Anchoring → Visual Cue
+Decoding → Acoustic Feature Mapping → Cross-Modal Conflict Reflection), cue-conditioned CoT
+generation, emotion *distributions* rather than hard labels, supervised fine-tuning, and the
+four difficulty tiers for the curriculum.
+
+Changed: text-only LLM over extracted cues; one small dataset (RLTD, 121 clips); trial-grouped
+cross-validation instead of cross-dataset testing; a 3B local teacher instead of Qwen3-Omni-30B;
+QLoRA instead of full fine-tuning. Every difference and its reason: [DEVIATIONS.md](DEVIATIONS.md).
+
+## 2. Results so far
+
+All numbers are **ours** unless marked paper-reported. Chance level is **50%** (61 deceptive / 60 truthful).
+Evaluation: 5-fold cross-validation with folds **grouped by trial**, so no person or courtroom appears in both
+training and test. 95% confidence intervals use a cluster bootstrap over trials.
+
+### Classical baselines (`outputs/baselines.md`)
+
+| Features | Accuracy, main split (seed 42) | Mean over 10 other split seeds |
+|---|---|---|
+| Majority class | 0.413 | 0.413 |
+| Acoustic (pitch, pauses, loudness) | 0.496–0.537 | ≈0.49 (chance) |
+| Visual (OpenFace 3.0) | 0.488–0.661 | 0.51–0.59 |
+| Acoustic + visual | 0.529–0.579 | ≈0.54 |
+| Transcript (TF-IDF) | 0.587–0.620 | ≈0.62 |
+| Human gesture annotations (reference) | 0.711–0.769 | ≈0.75 |
+
+Main-split ranges span logistic regression, RBF SVM and gradient boosting. The robustness column reruns
+one or two models per feature set: acoustic SVM; visual logistic regression and gradient boosting;
+A+V gradient boosting; text and gestures logistic regression. Points to note:
+
+- The best single number (visual + gradient boosting, 0.661) comes from a lucky split. Over 10
+  other split seeds it averages 0.586.
+- Confidence intervals are about ±10–15 points and most include 50%.
+- The majority-class baseline sits *below* 50% because of how balanced data interacts with
+  grouped folds. 50% is the meaningful chance line.
+- The human gesture labels are manual annotations shipped with the dataset, not automatic
+  features. They serve as an upper reference.
+
+### Zero-shot LLM over cue sheets (`outputs/zero_shot/`)
+
+| Model | Format valid | Unparseable | Accuracy (unparseable = wrong) | Accuracy on parsed outputs |
+|---|---|---|---|---|
+| Qwen2.5-1.5B-Instruct | 0% | 83% | 0.083 | 0.50 (n = 20) |
+| Qwen2.5-3B-Instruct (4-bit) | *running* | | | |
+| Paper: zero-shot Qwen2.5-Omni-7B (paper-reported, different data) | | | avg 49.17% | |
+
+### Fine-tuned (SFT) model
+
+Not run yet. Results will appear in `outputs/sft/table.md`.
+
+## 3. Requirements
+
+- Windows 11 or Linux, Python **3.11**
+- NVIDIA GPU with a CUDA 12.x driver. Tested on an RTX 3060 Laptop (6 GB VRAM), i5-11400H, 16 GB RAM.
+  Feature extraction and the baselines also run on CPU, only slower. The LLM steps need the GPU.
+- [ffmpeg](https://ffmpeg.org/) on PATH (Windows: `winget install Gyan.FFmpeg`)
+- Disk: about 20 GB (Python environment ~6 GB, models ~10 GB, data ~0.5 GB)
+- Git Bash (Windows) or any POSIX shell to run the `scripts/*.sh` files
+
+## 4. Setup
+
+```bash
+git clone <this repo> deception-repro && cd deception-repro
+
+# 1. environment
+py -3.11 -m venv .venv                          # Linux: python3.11 -m venv .venv
+.venv/Scripts/python -m pip install --upgrade pip   # Linux: .venv/bin/python
+.venv/Scripts/python -m pip install -r requirements.txt
+
+# 2. OpenFace 3.0, WITHOUT its dependencies
+#    (its hard pins numpy==1.26.4 / huggingface_hub==0.21.0 would break transformers)
+.venv/Scripts/python -m pip install --no-deps openface-test==0.1.26
+
+# 3. weights: OpenFace (~105 MB) + Qwen2.5-1.5B (~3 GB) + Qwen2.5-3B (~6 GB)
+.venv/Scripts/python -m src.utils.download_weights
+
+# 4. check the environment
+bash scripts/00_check_env.sh
+```
+
+`requirements.txt` pins the packages the code uses directly. `requirements-lock.txt` is the full
+`pip freeze` of the environment that produced the results.
+
+## 5. Data
+
+The project uses the **Real-life Trial** deception dataset (Pérez-Rosas et al., ICMI 2015):
+121 courtroom clips (61 deceptive, 60 truthful) with transcripts and gesture annotations.
+It is **not redistributed** here. Obtain it from the authors at the University of Michigan (Mohamed Abouelenien's
+[resources page](https://public.websites.umich.edu/~zmohamed/resources.html)), and follow their terms.
+
+Unzip so that this path exists:
+
+```
+data/raw/rltd/Real-life_Deception_Detection_2016/
+    Clips/{Deceptive,Truthful}/*.mp4
+    Transcription/{Deceptive,Truthful}/*.txt
+    Annotation/All_Gestures_Deceptive and Truthful.csv
+    README.txt
+```
+
+Skip the `__MACOSX/` folder in the zip.
+
+## 6. Running the pipeline
+
+Run every command from the repo root. On Linux, replace `.venv/Scripts/python` with `.venv/bin/python`.
+Approximate times are for the RTX 3060 Laptop.
+
+| Step | Command | Produces | Time |
+|---|---|---|---|
+| 1. Manifest, splits, audio | `bash scripts/01_prepare_data.sh` | `data/processed/manifest.csv`, `splits.json`, `audio/*.wav`, `outputs/data_summary.md` | ~1 min |
+| 2. Features + classical baselines | `bash scripts/02_features_baselines.sh` | `data/processed/{acoustic,visual}/*.json`, `outputs/baselines/` | ~40 min |
+| 3. Cue sheets, zero-shot, CoT dataset | `bash scripts/03_cot.sh` | `data/processed/cue_sheets.json`, `outputs/zero_shot/`, `data/cot/all.jsonl`, `outputs/cot/` | several hours |
+| 4. QLoRA SFT per fold + evaluation | `bash scripts/04_sft.sh` | `outputs/sft/fold*/`, `outputs/sft/table.md` | ~1.5–2 h |
+
+Individual steps can be run on their own, for example:
+
+```bash
+.venv/Scripts/python -m src.eval.zero_shot --model qwen1.5b --limit 4          # smoke test on 4 clips
+.venv/Scripts/python -m src.data.build_cot --model qwen3b --limit 6           # try the CoT teacher on 6 clips
+.venv/Scripts/python -m src.train.sft --fold 0                                # fine-tune one fold
+.venv/Scripts/python -m src.eval.zero_shot --model qwen1.5b-4bit \
+    --adapter outputs/sft/fold0/adapter --clips test:0 --tag sft/fold0/test    # evaluate it
+```
+
+### Human spot-check
+
+`src.data.spot_check` writes `outputs/cot/spot_check.csv`: 30 random generated chains next to
+their cue sheets. A person scores each chain's factual consistency from 1 to 5. The report may claim
+human review only if this is actually done. The automatic checks cannot catch every error, such as
+a pitch *rise* described as a *drop*.
+
+### Tests
+
+```bash
+.venv/Scripts/python -m pytest -q tests
+```
+
+The tests cover: no trial leakage across splits; the cluster bootstrap; the CoT format parser (an
+unparseable output is never mapped to a label); number grounding; difficulty tiers; and the CoT
+quality filters (label leaks, arguing the opposite verdict, modalities that were never measured).
+
+## 7. How the main pieces work
+
+- **Splits** (`src/data/splits.py`). RLTD has no speaker IDs, so clips are grouped by the trial name in
+  its README. 25 of 32 trials contain only one label, so a random clip-level split would let a model
+  learn *who* or *which courtroom* instead of deception. A README typo (`trial_truth_008` listed twice)
+  is corrected by position.
+- **Visual cues** (`src/data/extract_visual.py`). OpenFace 3.0 at 5 fps: RetinaFace detection, then the
+  multitask model's emotion softmax, AU outputs and gaze. These are averaged over 2 s windows. The release
+  does not document which AUs its 8 outputs are, so they are reported as `au_0`…`au_7` and never named.
+- **Acoustic cues** (`src/data/extract_acoustic.py`). Praat F0 (75–500 Hz), intensity, voiced
+  fraction and pauses (≥0.25 s and 25 dB below the clip maximum) per 2 s window. Speech rate is
+  measured per clip, because RLTD has no word timings.
+- **Cue sheet** (`src/data/cue_sheet.py`). Per segment: the top 3 emotion probabilities, AU channels in the
+  dataset's top 10% (a label-free threshold), gaze shifts, and pitch/loudness with z-scores relative to
+  the speaker's own clip average.
+- **CoT dataset** (`src/data/build_cot.py`). Steps 2–3 are generated by code from the cue values, so every
+  number is real. Steps 1 and 4 come from a local teacher LLM in two plain-text calls. Step 1 does
+  **not** see the label. Step 4 **does** see it, because SFT targets must reach the correct answer,
+  which risks after-the-fact rationalisation. Candidates are resampled when they fail format,
+  number-grounding, label-leak, opposite-verdict, "Step N" meta-reference or unmeasured-modality checks.
+  Prompts are in `configs/prompts/`.
+- **Format** (`src/data/validate_cot.py`). `<Think><Step1>…</Step1>…<Step4>…</Step4></Think><Answer>Truthful|Deceptive</Answer>`.
+  The answer is parsed strictly; a lenient parse is reported separately.
+- **SFT** (`src/train/sft.py`). QLoRA (4-bit NF4 base, LoRA r=16 on all attention and MLP projections),
+  loss on the completion only, up to 3 epochs, and the best epoch chosen by validation loss. Test clips of a
+  fold are never used in its training or model selection. Per-fold test predictions are pooled into one
+  121-clip evaluation (`src/eval/summarize.py`).
+
+Configuration: `configs/base.yaml` (paths, seed, windows), `configs/llm.yaml` (models, decoding),
+`configs/sft.yaml` (LoRA and training). The seed is 42 throughout. Zero-shot decoding is greedy.
+
+## 8. Repository layout
+
+```
+configs/            base.yaml, llm.yaml, sft.yaml, prompts/ (system, teacher_step1, teacher_step4)
+src/data/           loaders, splits, extract_{audio,acoustic,visual}, cue_sheet, cot_templates,
+                    build_cot, validate_cot, spot_check, summary
+src/eval/           metrics, baselines, split_robustness, zero_shot, summarize
+src/train/          sft
+src/utils/          io, seed, llm, download_weights
+scripts/            00_check_env … 04_sft (pipeline entry points)
+tests/              pytest unit tests
+docs/               discovery.md, LAPTOP_PLAN.md
+data/  weights/  outputs/   generated locally, not committed (dataset licence, size)
+PROGRESS.md  DEVIATIONS.md  # running log; every difference from the paper
+```
+
+## 9. Known limitations
+
+- 121 clips from 32 trials, with one trial holding 33 clips: wide confidence intervals and uneven folds.
+- Labels come from court verdicts and exonerations, not from ground truth about each statement.
+- Courtroom audio is noisy. F0 maxima often hit the 500 Hz ceiling.
+- The text LLM sees summarised cues, not the video. Anything OpenFace or Praat misses is invisible to it.
+- The teacher sees the label for Step 4 (see above). The chains have not been reviewed by experts.
+- Not implemented: GRPO / VAC-GRPO reinforcement learning (manual Tiers 2–3).
+
+## 10. References
+
+- ThinkDeception: A Progressive Reinforcement Learning Framework for Interpretable Multimodal Deception Detection. arXiv:2606.18988.
+- V. Pérez-Rosas, M. Abouelenien, R. Mihalcea, M. Burzo. *Deception Detection using Real-life Trial Data.* ICMI 2015.
+- OpenFace 3.0: A Lightweight Multitask System for Comprehensive Facial Behavior Analysis. arXiv:2506.02891.
+- Qwen2.5 models: huggingface.co/Qwen.
