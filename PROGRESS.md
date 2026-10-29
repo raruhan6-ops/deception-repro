@@ -76,4 +76,4 @@
   (training CoTs mean 656 / max 873 tokens). Zero-shot: 76/101 (1.5B) and 11/11 (3B) unparseable hit the cap.
   Raised to 1024 (from training-data lengths, not test results). Folds 1-4 evaluate at 1024; fold 0 and both
   zero-shot runs must be re-run at 1024 before reporting. Pre-fix fold-0 result (cap 700): format 76%,
-  ACC 0.333, predicts Deceptive 8% on a 25D/8T test fold (Jodi Arias trial).
+  ACC 0.333, predicts Deceptive 8% on a 22D/11T test fold (Jodi Arias trial).
