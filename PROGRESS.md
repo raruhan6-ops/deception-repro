@@ -19,3 +19,10 @@
 
 ### Next step
 - Phase 1 discovery (paper summary, code/data search) → docs/paper_summary.md, docs/discovery.md
+
+## 2026-10-29 — Gate 0 (partial) / Gate 1
+- User: wants a scaled-down project runnable entirely on the laptop (no cloud).
+- Phase 1 first pass: no official code/weights/data found (docs/discovery.md).
+- Decision: build our own. Laptop plan in docs/LAPTOP_PLAN.md. A text LLM over
+  extracted cues replaces Qwen2.5-Omni-7B on raw video.
+- Still pending: RLTD download status, deadline, other datasets.
