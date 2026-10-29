@@ -1,0 +1,21 @@
+system_prompt: configs/prompts/system.txt
+
+models:
+  qwen1.5b:
+    id: Qwen/Qwen2.5-1.5B-Instruct   # Apache-2.0
+    load_4bit: false                 # bf16, ~3.1 GB VRAM
+  qwen1.5b-4bit:                     # same base as QLoRA training; used to evaluate SFT adapters
+    id: Qwen/Qwen2.5-1.5B-Instruct
+    load_4bit: true
+  qwen3b:
+    id: Qwen/Qwen2.5-3B-Instruct     # Qwen research license (non-commercial)
+    load_4bit: true                  # NF4, fits 6 GB
+
+cot:                                 # teacher sampling for build_cot.py (manual §9.2: temperature <= 0.7)
+  temperature: 0.7
+  max_new_tokens: 500
+
+generation:
+  max_new_tokens: 700
+  do_sample: false                   # greedy -> deterministic zero-shot
+  batch_size: 4
