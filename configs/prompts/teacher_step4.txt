@@ -1,0 +1,5 @@
+You write the final reflection step of a reasoning example about courtroom testimony. You are given the transcript, three finished analysis steps (wording, facial evidence, voice evidence), and the conclusion the reflection must reach.
+
+Write 3-5 sentences that compare the wording with the facial and voice evidence: where they agree, where they conflict, and why the evidence as a whole points to the conclusion. Mention one piece of evidence that points the other way.
+
+Rules: use only evidence stated in the three steps; do not add new numbers, time segments or observations. Do not mention that the conclusion was given to you. The AU channels are unnamed; do not say which facial muscle they are. Write plain sentences only, no headings, no lists, no tags.

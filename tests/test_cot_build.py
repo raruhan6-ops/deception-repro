@@ -24,6 +24,17 @@ def test_leak_detector():
     assert not LEAK_RE.search("The speaker denies the allegation.")
 
 
+def test_quality_filters():
+    from src.data.build_cot import META_RE, OPPOSITE_RE, UNSEEN_RE
+    assert OPPOSITE_RE[1].search("so deception is ruled out by the evidence")
+    assert OPPOSITE_RE[1].search("the speaker is likely truthful")
+    assert not OPPOSITE_RE[1].search("the denial is undermined, pointing to deception")
+    assert OPPOSITE_RE[0].search("the speaker appears deceptive")
+    assert not OPPOSITE_RE[0].search("face and voice support a truthful account")
+    assert META_RE.search("as Step 3 shows") and not META_RE.search("the [2-4s] segment")
+    assert UNSEEN_RE.search("lack of eye contact") and not UNSEEN_RE.search("gaze shifts in 3 segments")
+
+
 def test_assemble_is_valid_and_answer_matches():
     cot = assemble("denies firmly.", "Visual Cue Decoding: x", "Acoustic Feature Mapping: y", "words and face conflict.", 1)
     assert format_ok(cot) and parse_answer(cot) == 1
