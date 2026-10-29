@@ -1,0 +1,17 @@
+seed: 42
+
+paths:
+  rltd_root: data/raw/rltd/Real-life_Deception_Detection_2016
+  processed: data/processed
+  manifest: data/processed/manifest.csv
+  splits: data/processed/splits.json
+  audio_dir: data/processed/audio
+  outputs: outputs
+
+splits:
+  n_folds: 5          # outer trial-independent folds (test)
+  n_val_folds: 4      # inner split of each training portion -> 1/4 used as validation
+
+audio:
+  sample_rate: 16000
+  channels: 1

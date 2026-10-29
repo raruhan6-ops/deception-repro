@@ -34,3 +34,11 @@
 - ffmpeg 9.0.2 installed via winget (Gyan.FFmpeg).
 - Not yet done: LLM smoke test (manual §2.4), OpenFace 3.0 install check.
 - Waiting on: user downloading RLTD into data/raw/rltd/.
+
+## 2026-10-30 — Phase 3 (data pipeline, part 1)
+- RLTD extracted to data/raw/rltd/ (from user's Downloads zip; __MACOSX skipped).
+- manifest.csv: 121 clips (61 D / 60 T), all transcripts present. README typo handled.
+- Splits: 5-fold trial-grouped (32 trials). 25/32 trials are single-label -> grouping is essential.
+- Audio: 121 wav (16 kHz mono), 0 failures. tests/test_splits.py passes.
+- Summary: outputs/data_summary.md
+- Next: acoustic + visual features, then classical baselines.
