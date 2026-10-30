@@ -89,3 +89,11 @@
 - Unparseable SFT outputs: bolded verdict without <Answer> tag, enumeration to the cap, refusal. Strict scorer
   NOT changed after seeing test outputs; lenient parser recovers none.
 - Next: user spot-check scores (outputs/cot/spot_check.csv), then REPORT.md + PROFESSOR_BRIEF.md (manual §13).
+
+## 2026-10-30 — Phase 7 (reporting)
+- Spot-check scored by the user (non-expert): 30 training chains, factual consistency mean 2.3/5
+  (1:4, 2:15, 3:9, 4:2, 5:0); truthful 2.5 (n=17), deceptive 2.1 (n=13). Automatic checks pass but chains are
+  mostly not faithful to the cues.
+- Error analysis of 5 correct + 5 wrong SFT outputs: invented contradictions/quotes, misread units, "eye contact"
+  in 18/121 outputs; hesitation/inconsistency language in Step 1 for 80% truthful vs 87% deceptive clips.
+- REPORT.md and PROFESSOR_BRIEF.md drafted. DECISION GATE 6: user to review claims and wording before sharing.

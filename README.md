@@ -9,7 +9,8 @@ multimodal deception detection as step-by-step chain-of-thought (CoT) reasoning 
 
 **Status (2026-10-30):** Tier 0 (data, features, classical baselines) complete. Zero-shot LLM
 baselines, CoT dataset (119/121 clips) and 5-fold QLoRA fine-tuning complete. Human
-spot-check of the CoT data **pending**; REPORT.md / PROFESSOR_BRIEF.md not written yet. Live log: [PROGRESS.md](PROGRESS.md).
+spot-check done (30 chains, mean 2.3/5, one non-expert reviewer). Write-up: [REPORT.md](REPORT.md),
+one-page summary: [PROFESSOR_BRIEF.md](PROFESSOR_BRIEF.md). Live log: [PROGRESS.md](PROGRESS.md).
 
 ---
 
