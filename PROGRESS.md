@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## 2026-10-29 — Phase 0 started
-- Read PROJECT_MANUAL_ThinkDeception_Repro.txt (v1.0) in full.
+- Read the project manual (v1.0; not included in the repo) in full.
 - Created repository skeleton (Section 4) and initialized git.
 - Environment observed (not yet a project env):
   - GPU: NVIDIA GeForce RTX 3060 Laptop GPU, 6 GB VRAM
@@ -18,12 +18,12 @@
 - Q5 OS / Python: Windows 11, Python 3.13.7 system (observed)
 
 ### Next step
-- Phase 1 discovery (paper summary, code/data search) → docs/paper_summary.md, docs/discovery.md
+- Phase 1 discovery (paper summary, code/data search) (working notes; not included in the repo)
 
 ## 2026-10-29 — Gate 0 (partial) / Gate 1
 - User: wants a scaled-down project runnable entirely on the laptop (no cloud).
-- Phase 1 first pass: no official code/weights/data found (docs/discovery.md).
-- Decision: build our own. Laptop plan in docs/LAPTOP_PLAN.md. A text LLM over
+- Phase 1 first pass: no official code/weights/data found.
+- Decision: build our own. A text LLM over
   extracted cues replaces Qwen2.5-Omni-7B on raw video.
 - Still pending: RLTD download status, deadline, other datasets.
 

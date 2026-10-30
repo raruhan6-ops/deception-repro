@@ -257,7 +257,7 @@ src/train/          sft
 src/utils/          io, seed, llm, download_weights
 scripts/            00_check_env … 04_sft (pipeline entry points)
 tests/              pytest unit tests
-docs/               discovery.md, LAPTOP_PLAN.md
+REPORT.md  PROFESSOR_BRIEF.md   # final write-up; one-page summary
 data/  weights/  outputs/   generated locally, not committed (dataset licence, size)
 PROGRESS.md  DEVIATIONS.md  # running log; every difference from the paper
 ```
