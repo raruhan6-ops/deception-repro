@@ -97,3 +97,14 @@
 - Error analysis of 5 correct + 5 wrong SFT outputs: invented contradictions/quotes, misread units, "eye contact"
   in 18/121 outputs; hesitation/inconsistency language in Step 1 for 80% truthful vs 87% deceptive clips.
 - REPORT.md and PROFESSOR_BRIEF.md drafted. DECISION GATE 6: user to review claims and wording before sharing.
+
+## 2026-12-11 — SFT re-run (training-length bug)
+- Review found SFT max_length 3072 truncated 6/119 training examples (prompt + CoT up to 4174 tokens):
+  trial_truth_004/007 lost the whole completion, trial_truth_010, trial_lie_002/005/036 lost the end incl. <Answer>.
+  Each fold trained on 4 of them. Raised max_length to 4352; sft.py now fails if any example is longer.
+- Re-ran all 5 folds + eval (cap 1024, same splits/seed). First-run outputs kept in outputs/sft_maxlen3072/.
+- Pooled: strict ACC 0.529 [0.44, 0.68] (was 0.471), macro-F1 0.537, format 91% (was 87%), unparseable 11 (was 14;
+  4 hit the cap, was 6), parsed-only 0.582 (n=110), predicts Deceptive 30%. Per-fold ACC 0.36-0.65, predicted-
+  Deceptive 18%-52%. Grounded decimals 95.5%. Peak VRAM 5.9 GB, ~11-14 min/fold.
+- Conclusion unchanged: within chance, below the TF-IDF baseline. README, REPORT, PROFESSOR_BRIEF updated.
+  REPORT §6 qualitative examples still come from the first run (labelled as such); counts were recomputed.

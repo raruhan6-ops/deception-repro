@@ -7,8 +7,9 @@ multimodal deception detection as step-by-step chain-of-thought (CoT) reasoning 
 > and in the paper (roughly 50–77%) are far from good enough for any real decision about a person.
 > Do not use this for legal, employment, security or any other decisions about people.
 
-**Status (2026-10-30):** Tier 0 (data, features, classical baselines) complete. Zero-shot LLM
-baselines, CoT dataset (119/121 clips) and 5-fold QLoRA fine-tuning complete. Human
+**Status (2026-12-11):** Tier 0 (data, features, classical baselines) complete. Zero-shot LLM
+baselines, CoT dataset (119/121 clips) and 5-fold QLoRA fine-tuning complete (re-run on 2026-12-11
+after fixing a training-length bug, see PROGRESS.md). Human
 spot-check done (30 chains, mean 2.3/5, one non-expert reviewer). Write-up: [REPORT.md](REPORT.md),
 one-page summary: [PROFESSOR_BRIEF.md](PROFESSOR_BRIEF.md). Live log: [PROGRESS.md](PROGRESS.md).
 
@@ -100,27 +101,30 @@ held-out test trials; predictions pooled over all 121 clips (`outputs/sft/table.
 
 | System | Format valid | Unparseable | Accuracy (unparseable = wrong) | macro-F1 | Accuracy on parsed outputs |
 |---|---|---|---|---|---|
-| SFT, Qwen2.5-1.5B (pooled, 5 folds) | 87% | 12% | 0.471 [0.41, 0.57] | 0.486 | 0.533 (n = 107) |
+| SFT, Qwen2.5-1.5B (pooled, 5 folds) | 91% | 9% | 0.529 [0.44, 0.68] | 0.537 | 0.582 (n = 110) |
 | Zero-shot Qwen2.5-1.5B (same base) | 0% | 76% | 0.116 [0.08, 0.18] | 0.181 | 0.48 (n = 29) |
 | Zero-shot Qwen2.5-3B | 32% | 4% | 0.537 [0.45, 0.67] | 0.511 | 0.560 (n = 116) |
 
 | Fold | Test clips | Train CoTs | Best val loss | ACC | Format valid | Pred. Deceptive | Minutes | Peak VRAM |
 |---|---|---|---|---|---|---|---|---|
-| 0 | 33 | 64 | 0.963 | 0.394 | 91% | 6% | 14.2 | 4.8 GB |
-| 1 | 23 | 64 | 0.960 | 0.522 | 87% | 15% | 13.1 | 4.8 GB |
-| 2 | 22 | 78 | 0.899 | 0.500 | 86% | 53% | 12.9 | 4.8 GB |
-| 3 | 23 | 77 | 0.905 | 0.522 | 91% | 55% | 14.0 | 4.8 GB |
-| 4 | 20 | 67 | 0.931 | 0.450 | 75% | 33% | 16.7 | 4.8 GB |
+| 0 | 33 | 64 | 0.962 | 0.364 | 88% | 21% | 12.0 | 5.9 GB |
+| 1 | 23 | 64 | 0.945 | 0.522 | 91% | 29% | 12.5 | 5.9 GB |
+| 2 | 22 | 78 | 0.899 | 0.545 | 95% | 52% | 13.5 | 5.5 GB |
+| 3 | 23 | 77 | 0.900 | 0.652 | 96% | 32% | 10.5 | 5.9 GB |
+| 4 | 20 | 67 | 0.909 | 0.650 | 85% | 18% | 11.9 | 5.9 GB |
 
 What this shows, honestly:
-- Fine-tuning **taught the output format** (0% -> 87% format-valid for the same 1.5B base) and kept
-  the reasoning grounded (on average 97.5% of decimals cited in steps 2-3 appear in the cue sheet).
-- It did **not** teach deception detection: pooled accuracy 0.471 is at chance, below the TF-IDF
-  transcript baseline (~0.62) and not better than zero-shot 3B. The predicted-Deceptive rate swings
-  from 6% to 55% between folds, i.e. the model picks up a fold-dependent bias, not a stable signal.
-- Unparseable outputs (14/121) come from three patterns: a bolded verdict with no `<Answer>` tag,
-  enumerating every time window until the 1024-token cap, and refusing to decide. The strict scorer
+- Fine-tuning **taught the output format** (0% -> 91% format-valid for the same 1.5B base) and kept
+  the reasoning grounded (on average 95.5% of decimals cited in steps 2-3 appear in the cue sheet).
+- It did **not** reliably teach deception detection: pooled accuracy 0.529 has a CI that includes chance,
+  is below the TF-IDF transcript baseline (~0.62) and matches zero-shot 3B. The predicted-Deceptive rate
+  varies from 18% to 52% between folds, i.e. the model picks up a fold-dependent bias, not a stable signal.
+- Unparseable outputs (11/121) come from three patterns: a verdict in prose (often bolded) with no `<Answer>` tag (6),
+  enumerating time windows or z-scores until the 1024-token cap (4), and refusing to decide (1). The strict scorer
   was not changed after seeing test outputs; the lenient parser (fixed beforehand) recovers none of them.
+- The first SFT run (pooled ACC 0.471, 87% format-valid) trained with `max_length` 3072, which cut 6 of the
+  119 training examples before their `<Answer>` tag. The fixed run uses 4352; the old outputs are kept in
+  `outputs/sft_maxlen3072/` for comparison. The gain (57 -> 64 of 121 correct) is within the CI.
 - Paper-reported ThinkDeception numbers (7B omni-model, raw audio/video, larger data) are not
   comparable to these; this repo reproduces the pipeline, not the result.
 

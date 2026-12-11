@@ -1,7 +1,7 @@
 # A scaled-down reproduction of ThinkDeception on a laptop
 
 **Reference paper:** ThinkDeception: chain-of-thought multimodal deception detection (arXiv 2606.18988).
-**Date:** 2026-10-30. **Code:** this repository (tag `v1-sft`). **Hardware:** one laptop (RTX 3060 Laptop, 6 GB VRAM).
+**Date:** 2026-10-30, SFT results updated 2026-12-11. **Code:** this repository. **Hardware:** one laptop (RTX 3060 Laptop, 6 GB VRAM).
 
 > **Ethics note, up front.** Automated lie detection is unreliable. The best accuracies in this project and in the
 > paper are roughly 50–77%, which means many people would be judged wrongly. Nothing here may be used for legal,
@@ -27,8 +27,9 @@ Levels reached (as defined in the project plan):
 | Tier 3 | Full reward design of the paper (VAC-GRPO) | **Not run** |
 
 **Headline result:** the pipeline runs end to end on a laptop, and fine-tuning teaches a small model to write
-well-formed, number-grounded reasoning (0% → 87% valid format). It does **not** teach it to detect deception:
-accuracy stays at chance (0.471, 95% CI [0.41, 0.57]). A bag-of-words model on the transcript alone does better (≈0.62).
+well-formed, number-grounded reasoning (0% → 91% valid format). It does **not** reliably teach it to detect
+deception: accuracy is 0.529 (95% CI [0.44, 0.68]), not distinguishable from chance. A bag-of-words model on the
+transcript alone does better (≈0.62).
 
 ## 2. What the paper does (in my own words)
 
@@ -95,7 +96,7 @@ Exact versions: `requirements-lock.txt`. Decoding is greedy, up to 1,024 new tok
 else is **unparseable and counted as wrong** (strict accuracy). I also report accuracy on parsed outputs only. Scoring
 rules were fixed before seeing test outputs and were not changed afterwards.
 
-**Compute used.** Each zero-shot run over 121 clips: ~25–28 min. SFT: ~13–17 min per fold, peak 4.8 GB VRAM.
+**Compute used.** Each zero-shot run over 121 clips: ~25–28 min. SFT: ~11–14 min per fold, peak 5.9 GB VRAM.
 CoT generation took several hours. Everything ran on the laptop; no cloud or paid services.
 
 ## 5. Results
@@ -121,16 +122,16 @@ They serve as an upper reference only.
 |---|---|---|---|---|---|---|
 | Zero-shot Qwen2.5-1.5B | 0% | 76% | 0.116 [0.08, 0.18] | 0.181 | 0.48 (n = 29) | 24% |
 | Zero-shot Qwen2.5-3B (4-bit) | 32% | 4% | 0.537 [0.45, 0.67] | 0.511 | 0.56 (n = 116) | 21% |
-| **SFT Qwen2.5-1.5B (QLoRA), 5 folds pooled** | **87%** | 12% | **0.471 [0.41, 0.57]** | 0.486 | 0.53 (n = 107) | 30% |
+| **SFT Qwen2.5-1.5B (QLoRA), 5 folds pooled** | **91%** | 9% | **0.529 [0.44, 0.68]** | 0.537 | 0.58 (n = 110) | 30% |
 
-Per fold, SFT accuracy ranged from 0.39 to 0.52, and the share of "Deceptive" predictions from **6% to 55%**.
+Per fold, SFT accuracy ranged from 0.36 to 0.65, and the share of "Deceptive" predictions from **18% to 52%**.
 
 ### 5.3 Comparison with the paper
 
 | Stage | Paper-reported (Qwen2.5-Omni-7B, 4 test sets, avg) | Ours (RLTD, 5-fold CV, strict ACC) |
 |---|---|---|
 | Zero-shot | 49.17% | 11.6% (1.5B) / 53.7% (3B) |
-| SFT ("ThinkDeception-Base") | 58.00% | 47.1% (1.5B QLoRA) |
+| SFT ("ThinkDeception-Base") | 58.00% | 52.9% (1.5B QLoRA) |
 | + standard GRPO | 67.41% | not run |
 | Full method | 73.76% (RLTD: 71.20%) | not run |
 
@@ -146,7 +147,7 @@ learning. With roughly 70 examples instead of thousands, SFT here learned the fo
 |---|---|
 | CoT training chains passing all automatic checks | 119 / 121 clips (73% on the first attempt) |
 | Rejected teacher attempts (reasons) | 43 mentioned unmeasured modalities (e.g. "eye contact"), 7 argued for the opposite verdict, 4 cited numbers not in the cues |
-| SFT outputs: decimals in steps 2–3 that appear in the cue sheet | 97.5% on average |
+| SFT outputs: decimals in steps 2–3 that appear in the cue sheet | 95.5% on average |
 | **Human 1–5 factual-consistency score, 30 random training chains** | **mean 2.3** (1: 4, 2: 15, 3: 9, 4: 2, 5: 0) |
 
 The human scores come from **one non-expert reviewer (the author)**, not psychologists. No LLM-as-judge scores are
@@ -157,7 +158,8 @@ for deceptive ones (2.1, n = 13). That fits the label-given-to-teacher concern: 
 
 ## 6. Error analysis and limitations
 
-**What went wrong in the outputs.** I read 5 correct and 5 wrong SFT predictions (random sample) and checked them
+**What went wrong in the outputs.** I read 5 correct and 5 wrong SFT predictions (random sample, from the first SFT
+run; see the last limitation below) and checked them
 against their cue sheets. Correct and wrong outputs look the same. The reasoning does not visibly differ when the
 answer is right, which suggests the right answers are mostly luck. Recurring failure types:
 
@@ -169,14 +171,15 @@ answer is right, which suggests the right answers are mostly luck. Recurring fai
   cue sheet lists two, and there are eight channels.
 - **Misread units.** "63 dB above normal" (63 dB is an absolute level, not a deviation). "A rise of 1.0 Hz" where the
   cue sheet says +1.0 SD of loudness. These use integers or wrong units, so the decimal-grounding check misses them.
-- **Unmeasured modalities.** "Eye contact" appears in 18 of 121 outputs, although only gaze direction was measured
+- **Unmeasured modalities.** "Eye contact" appears in 9 of 121 outputs (18 in the first run), although only gaze direction was measured
   (not whether the speaker looks at anyone). The filter removed this from the training data, but the fine-tuned model
   still produces it.
-- **Shortcuts.** Step 1 mentions hesitation, inconsistency or contradiction for 80% of truthful clips (48/60) and
-  87% of deceptive ones (53/61), so this "evidence" barely separates the classes. The verdict seems to follow a
-  fold-specific prior instead: 6% "Deceptive" in fold 0, 55% in fold 3.
-- **Unparseable (14/121).** The model leaves the format and states a bolded verdict without the `<Answer>` tag, lists
-  every 2-second window until it hits the 1,024-token limit, or refuses to decide. All are counted as wrong.
+- **Shortcuts.** Step 1 mentions hesitation, inconsistency or contradiction for 78% of truthful clips (47/60) and
+  75% of deceptive ones (46/61), so this "evidence" does not separate the classes. The verdict seems to follow a
+  fold-specific prior instead: 18% "Deceptive" in fold 4, 52% in fold 2.
+- **Unparseable (11/121).** The model leaves the format and states a verdict in prose without the `<Answer>` tag (6),
+  lists 2-second windows or z-scores until it hits the 1,024-token limit (4), or refuses to decide (1). All are
+  counted as wrong.
 
 **Limitations of the study.**
 - **Tiny data.** 121 clips; 64–78 training chains per fold. CIs are ±8–10 points wide. Differences of a few points
@@ -195,6 +198,11 @@ answer is right, which suggests the right answers are mostly luck. Recurring fai
   keyword rule fires on 81% of chains, so the hardest tier is over-assigned.
 - **Bug found and fixed during the work.** A 700-token output limit cut off many answers. I raised it to 1,024 based
   on training-chain lengths (not test results) and re-ran all LLM evaluations. All numbers above use 1,024.
+- **Second bug found and fixed in review.** SFT used a 3,072-token training length, which cut 6 of the 119 training
+  examples (prompt + chain up to 4,174 tokens) before their `<Answer>` tag; two lost the whole chain. The limit is now
+  4,352 and training stops if any example is longer. All five folds were re-run: pooled accuracy went from 0.471 to
+  0.529 (57 → 64 of 121), valid format from 87% to 91%. The change is within the confidence interval, and the
+  conclusion is unchanged. First-run outputs: `outputs/sft_maxlen3072/`.
 
 ## 7. Ethical considerations
 

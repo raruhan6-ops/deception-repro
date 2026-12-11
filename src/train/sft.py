@@ -37,6 +37,16 @@ def make_dataset(ids, cots, sheets, system) -> tuple[Dataset, int]:
     return Dataset.from_list(rows), skipped
 
 
+def check_lengths(datasets, tok, max_length: int) -> None:
+    """Fail instead of letting the trainer cut the completion (and its <Answer>) off the end."""
+    for ds in datasets:
+        for r in ds:
+            text = tok.apply_chat_template(r["prompt"] + r["completion"], tokenize=False)
+            n = len(tok(text)["input_ids"])
+            if n > max_length:
+                raise ValueError(f"example of {n} tokens exceeds max_length {max_length}; raise it in configs/sft.yaml")
+
+
 def main(fold: int):
     cfg, llm_cfg, sft = load_config(), load_config("llm"), load_config("sft")
     set_seed(cfg["seed"])
@@ -49,7 +59,8 @@ def main(fold: int):
     out_dir = path(cfg["paths"]["outputs"]) / "sft" / f"fold{fold}"
 
     tok = AutoTokenizer.from_pretrained(model_id)
-    model = AutoModelForCausalLM.from_pretrained(
+    check_lengths([train_ds, val_ds], tok, sft["train"]["max_length"])
+    model =AutoModelForCausalLM.from_pretrained(
         model_id, device_map="cuda", dtype=torch.bfloat16,
         quantization_config=BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
                                                bnb_4bit_compute_dtype=torch.bfloat16,

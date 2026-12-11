@@ -9,7 +9,7 @@ train:
   lr: 1.0e-4
   per_device_batch_size: 1
   grad_accum: 8
-  max_length: 3072
+  max_length: 4352       # was 3072: cut 6 training examples before their <Answer> (longest is 4174 tokens)
   warmup_ratio: 0.1
   weight_decay: 0.0
   lr_scheduler: cosine

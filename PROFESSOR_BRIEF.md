@@ -17,12 +17,12 @@ it needs a much larger GPU.
 | Facial features (OpenFace 3.0) | 0.59 | mean over 10 random splits |
 | Human-annotated gestures (shipped with dataset) | 0.75 | manual labels, reference only |
 | Zero-shot Qwen2.5-3B over cue sheets | 0.54 [0.45, 0.67] | biased to "truthful" |
-| **Fine-tuned Qwen2.5-1.5B (ours)** | **0.47 [0.41, 0.57]** | 87% valid format (0% before) |
+| **Fine-tuned Qwen2.5-1.5B (ours)** | **0.53 [0.44, 0.68]** | 91% valid format (0% before) |
 | Paper, full method on RLTD (paper-reported, different setup) | 0.71 | 7B audio-video model, ~10k examples, RL |
 
 **What I learned.**
 1. Fine-tuning taught the *format* and number-grounding of the reasoning, but not the *task*. With ~70 examples per
-   fold, the model's verdict follows a fold-specific bias (6–55% "deceptive").
+   fold, accuracy stays within chance and the model's verdict follows a fold-specific bias (18–52% "deceptive").
 2. The reasoning sounds plausible but is often invented. Automatic checks passed 119/121 chains, yet my own 1–5
    check of 30 chains averaged **2.3**. The fine-tuned model invents quotes and contradictions to justify answers.
 3. The teacher model had to be shown the correct label to write the conclusion step, so the chains partly
